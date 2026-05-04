@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tasbeeh Counter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lateef&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #fdf6ec;
+      --card: #ffffff;
+      --primary: #c8782a;
+      --primary-light: #e8a04a;
+      --primary-dark: #9e5a1a;
+      --accent: #f5e6d0;
+      --text: #2c1a0a;
+      --muted: #9e7a54;
+      --shadow: 0 8px 40px rgba(200, 120, 42, 0.13);
+      --radius: 28px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(200,120,42,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 90%, rgba(200,120,42,0.08) 0%, transparent 60%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Amiri', serif;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 340px;
+      padding: 32px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      position: relative;
+      border: 1.5px solid rgba(200,120,42,0.10);
+    }
+
+    /* Top bar */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .step-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      padding: 6px 14px 6px 10px;
+      font-family: 'Amiri', serif;
+      font-size: 15px;
+      color: var(--primary-dark);
+      cursor: pointer;
+      font-weight: 700;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+    }
+    .step-selector select {
+      background: transparent;
+      border: none;
+      font-family: 'Amiri', serif;
+      font-size: 15px;
+      color: var(--primary-dark);
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 14px;
+    }
+    .step-selector::after {
+      content: '▾';
+      font-size: 13px;
+      color: var(--primary);
+      pointer-events: none;
+      margin-left: -10px;
+    }
+
+    .sound-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--primary);
+      font-size: 18px;
+      transition: background 0.18s;
+    }
+    .sound-btn:hover { background: #f0d8b8; }
+    .sound-btn.muted { color: #ccc; }
+
+    /* Dhikr label */
+    .dhikr-label {
+      font-family: 'Lateef', serif;
+      font-size: 26px;
+      color: var(--primary);
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      margin-top: 2px;
+      text-align: center;
+      min-height: 36px;
+    }
+
+    /* Counter display */
+    .counter-display {
+      font-family: 'Amiri', serif;
+      font-size: 96px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1;
+      letter-spacing: -2px;
+      transition: transform 0.1s cubic-bezier(.36,.07,.19,.97), color 0.2s;
+      user-select: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .counter-display.bump {
+      transform: translate(-50%, -50%) scale(1.12);
+      color: var(--primary-dark);
+    }
+
+    /* Target line */
+    .target-line {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 6px;
+      font-family: 'Amiri', serif;
+      letter-spacing: 0.5px;
+    }
+    .target-line span { color: var(--primary); font-weight: 700; }
+
+    /* Progress ring */
+    .progress-ring-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 4px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .progress-ring {
+      transform: rotate(-90deg);
+      position: absolute;
+      top: 0; left: 0;
+    }
+    .progress-ring__bg { fill: none; stroke: var(--accent); stroke-width: 7; }
+    .progress-ring__bar {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.3s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Main button */
+    .main-btn {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--primary-light), var(--primary));
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 28px rgba(200,120,42,0.32), 0 2px 6px rgba(200,120,42,0.18);
+      transition: transform 0.12s cubic-bezier(.36,.07,.19,.97), box-shadow 0.12s;
+      outline: none;
+      margin: 10px 0 16px;
+    }
+    .main-btn:active {
+      transform: scale(0.91);
+      box-shadow: 0 2px 10px rgba(200,120,42,0.22);
+    }
+    .main-btn svg { pointer-events: none; }
+
+    /* Sub buttons */
+    .sub-btns {
+      display: flex; gap: 14px; align-items: center; margin-bottom: 14px;
+    }
+    .sub-btn {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(200,120,42,0.10);
+      transition: background 0.15s, transform 0.1s;
+      outline: none;
+    }
+    .sub-btn:hover { background: #f0d8b8; }
+    .sub-btn:active { transform: scale(0.91); }
+
+    /* Hint */
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      font-family: 'Amiri', serif;
+      margin-top: 2px;
+    }
+
+    /* Target modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.18);
+      z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      padding: 28px 28px 20px;
+      box-shadow: 0 12px 48px rgba(200,120,42,0.18);
+      min-width: 260px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal h3 { font-family: 'Amiri', serif; color: var(--primary-dark); font-size: 20px; }
+    .modal label { font-size: 13px; color: var(--muted); font-family: 'Amiri', serif; }
+    .modal input, .modal select {
+      width: 100%;
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: 'Amiri', serif;
+      font-size: 16px;
+      color: var(--text);
+      outline: none;
+      margin-top: 3px;
+    }
+    .modal input:focus, .modal select:focus { border-color: var(--primary); }
+    .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+    .modal-btn {
+      border: none; border-radius: 10px; padding: 8px 20px;
+      font-family: 'Amiri', serif; font-size: 15px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .modal-btn.cancel { background: var(--accent); color: var(--muted); }
+    .modal-btn.save { background: var(--primary); color: #fff; }
+    .modal-btn.save:hover { background: var(--primary-dark); }
+
+    /* Settings gear */
+    .settings-btn {
+      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+      display: none;
+    }
+
+    /* Completion flash */
+    @keyframes flash {
+      0%,100% { background: var(--card); }
+      40% { background: #fff4e0; }
+    }
+    .card.flash { animation: flash 0.55s ease; }
+  </style>
+</head>
+<body>
+
+<div class="card" id="card">
+
+  <!-- Dhikr label -->
+  <div class="dhikr-label" id="dhikrLabel">سُبْحَانَ اللّٰهِ</div>
+
+  <!-- Progress ring + counter (counter centered inside ring) -->
+  <div class="progress-ring-wrap">
+    <svg class="progress-ring" width="180" height="180" viewBox="0 0 180 180">
+      <circle class="progress-ring__bg" cx="90" cy="90" r="78"/>
+      <circle class="progress-ring__bar" id="progressBar" cx="90" cy="90" r="78"
+        stroke-dasharray="490"
+        stroke-dashoffset="490"/>
+    </svg>
+    <div class="counter-display" id="counter">0</div>
+  </div>
+
+  <!-- Target line -->
+  <div class="target-line" id="targetLine">
+    Target: <span id="targetDisplay">100</span> &nbsp;|&nbsp; Rounds: <span id="roundsDisplay">0</span>
+    &nbsp;<button onclick="openModal()" style="background:none;border:none;cursor:pointer;color:var(--primary);font-size:13px;" title="Change settings">⚙️</button>
+  </div>
+
+  <!-- Main increment button -->
+  <button class="main-btn" id="mainBtn" title="Count">
+    <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+      <line x1="19" y1="8" x2="19" y2="30" stroke="white" stroke-width="4" stroke-linecap="round"/>
+      <line x1="8" y1="19" x2="30" y2="19" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- Sub buttons: decrement + reset -->
+  <div class="sub-btns">
+    <button class="sub-btn" id="decBtn" title="Decrement">−</button>
+    <button class="sub-btn" id="resetBtn" title="Reset">↺</button>
+  </div>
+
+  <!-- Hint -->
+  <div class="hint">Press <b>Space</b> or <b>↑</b> to increment, <b>↓</b> to decrement</div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>⚙️ Counter Settings</h3>
+    <label>Dhikr
+      <select id="dhikrSelect">
+        <option value="سُبْحَانَ اللّٰهِ">SubhanAllah (33)</option>
+        <option value="اَلْحَمْدُ لِلّٰهِ">Alhamdulillah (33)</option>
+        <option value="اَللّٰهُ أَكْبَرُ">Allahu Akbar (34)</option>
+        <option value="لَا إِلٰهَ إِلَّا اللّٰهُ">La ilaha illallah (33)</option>
+        <option value="أَسْتَغْفِرُ اللّٰهَ">Astaghfirullah (33)</option>
+        <option value="Custom">Custom</option>
+      </select>
+    </label>
+    <label>Target count
+      <input type="number" id="targetInput" min="1" max="9999" value="100"/>
+    </label>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn save" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CIRCUMFERENCE = 2 * Math.PI * 78; // ~490
+
+  let count = 0;
+  let target = 100;
+  let rounds = 0;
+  let soundOn = true;
+
+  const counterEl = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  const targetDisplay = document.getElementById('targetDisplay');
+  const roundsDisplay = document.getElementById('roundsDisplay');
+  const dhikrLabel = document.getElementById('dhikrLabel');
+  const soundBtn = document.getElementById('soundBtn');
+  const card = document.getElementById('card');
+  const stepSelect = document.getElementById('stepSelect');
+
+  progressBar.style.strokeDasharray = CIRCUMFERENCE;
+
+  function updateUI() {
+    counterEl.textContent = count;
+    const pct = Math.min(count / target, 1);
+    progressBar.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+  }
+
+  function playClick() {
+    if (!soundOn) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+      osc.start(); osc.stop(ctx.currentTime + 0.09);
+    } catch(e) {}
+  }
+
+  function playComplete() {
+    if (!soundOn) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [523, 659, 784].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        const t = ctx.currentTime + i * 0.13;
+        gain.gain.setValueAtTime(0.10, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.start(t); osc.stop(t + 0.2);
+      });
+    } catch(e) {}
+  }
+
+  function bump() {
+    counterEl.classList.remove('bump');
+    void counterEl.offsetWidth;
+    counterEl.classList.add('bump');
+    setTimeout(() => counterEl.classList.remove('bump'), 150);
+  }
+
+  function increment() {
+    const step = parseInt(stepSelect.value) || 100;
+    count += step;
+    if (count >= target) {
+      rounds += Math.floor(count / target);
+      count = count % target;
+      roundsDisplay.textContent = rounds;
+      playComplete();
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+    } else {
+      playClick();
+    }
+    bump();
+    updateUI();
+  }
+
+  function decrement() {
+    const step = parseInt(stepSelect.value) || 1;
+    count = Math.max(0, count - step);
+    playClick();
+    bump();
+    updateUI();
+  }
+
+  function reset() {
+    count = 0;
+    rounds = 0;
+    roundsDisplay.textContent = 0;
+    updateUI();
+  }
+
+  document.getElementById('mainBtn').addEventListener('click', increment);
+  document.getElementById('decBtn').addEventListener('click', decrement);
+  document.getElementById('resetBtn').addEventListener('click', reset);
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔔' : '🔕';
+    soundBtn.classList.toggle('muted', !soundOn);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); increment(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); decrement(); }
+    if (e.key === 'r' || e.key === 'R') reset();
+  });
+
+  // Modal
+  function openModal() {
+    document.getElementById('targetInput').value = target;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+  function saveModal() {
+    const newTarget = parseInt(document.getElementById('targetInput').value);
+    if (newTarget > 0) {
+      target = newTarget;
+      targetDisplay.textContent = target;
+    }
+    const dhikrVal = document.getElementById('dhikrSelect').value;
+    if (dhikrVal !== 'Custom') dhikrLabel.textContent = dhikrVal;
+    reset();
+    closeModal();
+  }
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
